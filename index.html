@@ -12,30 +12,99 @@
   @supports (height: 1svh) { :root { --ch: min(76svh, 140vw); } }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-  body { background: #fff; }
+  body { background: #fdf8fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif; }
 
   /* page backgrounds */
   #bgLight { position: fixed; inset: 0;
-    background: linear-gradient(180deg, #ffffff 0%, #ffffff 42%, #f0d1e1 70%, #c34d89 100%); }
+    background:
+      radial-gradient(80% 60% at 50% 35%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 70%),
+      radial-gradient(90% 70% at 50% 100%, rgba(212, 118, 166, .35) 0%, rgba(253,248,250,0) 70%),
+      linear-gradient(180deg, #fffcfd 0%, #faecf3 52%, #efd0e0 100%); }
   #bgDark { position: fixed; inset: 0;
-    background: radial-gradient(120% 90% at 50% 0%, #84104c 0%, #6e0b40 45%, #3a0720 100%);
+    background:
+      radial-gradient(65% 55% at 50% 48%, rgba(190, 32, 108, .38) 0%, rgba(190, 32, 108, 0) 70%),
+      radial-gradient(120% 95% at 50% 0%, #5e0836 0%, #3a0420 52%, #19020f 100%);
     clip-path: circle(0% at 50% 115%); }
-  #petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #motes, #prismCanvas, #petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #prismCanvas { mix-blend-mode: screen; opacity: .82; }
+  #fgPetals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12;
+    filter: blur(2.5px); will-change: transform; }
 
-  /* card */
+  /* editorial poster framing */
+  #editorial { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0;
+    color: rgba(124, 24, 73, .62); transition: opacity .9s ease, color .8s ease; }
+  #editorial.show { opacity: 1; }
+  #editorial.dark { color: rgba(255, 222, 238, .68); }
+  .ed-item { position: fixed; font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 10px; }
+  .ed-line { width: 28px; height: 1px; background: currentColor; opacity: .45; }
+  .ed-tl { top: max(18px, 2.6vh); left: max(20px, 2.8vw); }
+  .ed-bl { bottom: max(22px, 3vh); left: max(20px, 2.8vw); }
+  .ed-br { bottom: max(22px, 3vh); right: max(20px, 2.8vw); }
+  .ed-side { top: 50%; left: max(18px, 2.4vw); transform: translateY(-50%) rotate(-90deg); transform-origin: left center;
+    font-family: "Didot", "Bodoni MT", "Times New Roman", serif; font-size: 12px; letter-spacing: .32em; font-weight: 500; }
+  @media (max-width: 720px) { #editorial { display: none; } }
+
+  /* card & stage */
   #stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 1800px; }
-  #floater { width: var(--cw); height: var(--ch); transform-style: preserve-3d; opacity: 0; }
-  #floater { cursor: pointer; }
+  #dolly { position: relative; display: grid; place-items: center; transform-style: preserve-3d;
+    transform: scale(0.92); transition: transform 1.2s cubic-bezier(.22,.8,.3,1); will-change: transform; }
+  #floorShadow { position: absolute; width: calc(var(--cw) * .88); height: calc(var(--cw) * .16);
+    top: calc(50% + var(--ch) * .54); left: 50%; transform: translate(-50%, -50%) scale(.9);
+    border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(closest-side, rgba(110, 20, 65, .28), rgba(110, 20, 65, 0));
+    filter: blur(8px); transition: opacity .6s ease; }
+  #floater { position: relative; width: var(--cw); height: var(--ch); transform-style: preserve-3d; opacity: 0; cursor: pointer; will-change: transform; }
+  #auraRing { position: absolute; inset: -3.5%; border-radius: 5% / 3%; pointer-events: none; opacity: 0;
+    border: 1.5px solid rgba(255, 196, 224, .55);
+    box-shadow: 0 0 28px rgba(255, 110, 175, .28), inset 0 0 18px rgba(255, 190, 220, .18); }
+  #pulseRing { position: absolute; inset: 0; border-radius: 3.56% / 2%; pointer-events: none; opacity: 0;
+    border: 2px solid rgba(255, 195, 225, .85); }
   #tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-    cursor: pointer; outline: none; }
-  #card { position: absolute; inset: 0; transform-style: preserve-3d; }
-  .face { position: absolute; inset: 0; border-radius: 3.56% / 2%;
+    cursor: pointer; outline: none; transition: filter .35s ease; will-change: transform; }
+  #tilt:hover { filter: brightness(1.03); }
+  #card { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+  .face { position: absolute; inset: 0; border-radius: 3.56% / 2%; will-change: transform;
     backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 224, 238, .38), inset 0 1px 0 rgba(255, 255, 255, .45); }
   .face > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .back  { transform: translateZ(0.1px);
-    box-shadow: 0 0 calc(var(--cw) * .09) rgba(255, 70, 150, .45), 0 calc(var(--cw) * .04) calc(var(--cw) * .08) rgba(80, 0, 40, .25); }
+    box-shadow:
+      0 0 calc(var(--cw) * .11) rgba(235, 70, 145, .36),
+      0 calc(var(--cw) * .06) calc(var(--cw) * .12) rgba(75, 8, 42, .24); }
   .front { transform: rotateY(180deg) translateZ(0.1px);
-    box-shadow: 0 calc(var(--cw) * .05) calc(var(--cw) * .12) rgba(20, 0, 10, .5); }
+    box-shadow:
+      0 0 calc(var(--cw) * .12) rgba(255, 110, 180, .28),
+      0 calc(var(--cw) * .08) calc(var(--cw) * .18) rgba(10, 0, 6, .62); }
+
+  /* floating hint pill */
+  #hintPill { position: fixed; left: 50%; bottom: max(22px, 4.5vh); transform: translate(-50%, 10px);
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px; pointer-events: none; opacity: 0;
+    font-size: 13px; letter-spacing: .04em; font-weight: 500;
+    color: #7c1849; background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(220, 130, 175, .45);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(120, 20, 70, .12);
+    transition: opacity .45s ease, transform .45s ease, color .45s ease, background .45s ease, border-color .45s ease; }
+  #hintPill.show { opacity: 1; transform: translate(-50%, 0); }
+  #hintPill.dark { color: #ffe5f1; background: rgba(45, 8, 28, .55);
+    border-color: rgba(255, 180, 215, .32); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+  #hintDot { width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+    animation: dotPulse 1.6s ease-in-out infinite; }
+  @keyframes dotPulse { 0%,100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.2); } }
+
+  /* V3 badge */
+  #v3Badge { position: fixed; top: max(14px, 2.2vh); right: max(14px, 2.5vw); z-index: 20;
+    padding: 4px 10px; border-radius: 999px; pointer-events: none;
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    color: #7c1849; background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(220, 130, 175, .45);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: color .5s ease, background .5s ease, border-color .5s ease; }
+  #v3Badge.dark { color: #ffe5f1; background: rgba(45, 8, 28, .55);
+    border-color: rgba(255, 180, 215, .32); }
   .grain { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background-image: url(data:image/png;base64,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); background-size: 90px 90px; opacity: .8; }
   .foil { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -63,6 +132,7 @@
     transform: translateZ(50px); pointer-events: none; transform-style: preserve-3d; }
   #bigRose { width: 100%; height: 100%; opacity: 0; }
   #bigRose > svg { width: 100%; height: 100%; display: block; overflow: visible;
+    filter: drop-shadow(0 16px 26px rgba(45, 0, 22, .45));
     animation: roseBob 5s ease-in-out infinite; transform-origin: 50% 60%; }
   @keyframes roseBob { 0%,100% { transform: rotate(-1.5deg) translateY(0); } 50% { transform: rotate(1.5deg) translateY(-1.5%); } }
 
@@ -79,6 +149,8 @@
   .front svg.defs { position: absolute; width: 0; height: 0; }
   .layer { position: absolute; inset: 0; }
   .layer svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  #lyGlass { mix-blend-mode: screen; pointer-events: none; opacity: .95; }
+  #glassSvg { overflow: hidden; }
   #lyChar { opacity: 0; will-change: transform, opacity; }
   #breath { transform-origin: 50% 100%; animation: breath 3.6s ease-in-out infinite; will-change: transform; }
   @keyframes breath { 0%,100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-0.35%) scale(1.006, 1.022); } }
@@ -88,17 +160,29 @@
   @keyframes sway { 0%,100% { transform: rotate(-.8deg); } 50% { transform: rotate(.8deg); } }
 
   @media (prefers-reduced-motion: reduce) {
-    #breath, #f-ahoge, #f-hair-side, #bigRose > svg { animation: none; }
+    #breath, #f-ahoge, #f-hair-side, #bigRose > svg, #hintDot { animation: none; }
   }
 </style>
 </head>
 <body>
 <div id="bgLight"></div>
 <div id="bgDark"></div>
+<canvas id="motes"></canvas>
+<canvas id="prismCanvas"></canvas>
 <canvas id="petals"></canvas>
+<div id="editorial" aria-hidden="true">
+  <div class="ed-item ed-tl"><span>EDITION 04 · 12</span><span class="ed-line"></span></div>
+  <div class="ed-item ed-side" id="edTitle">A GIFT FOR XEVIE</div>
+  <div class="ed-item ed-bl"><span class="ed-line"></span><span>STAINED GLASS ROSE</span></div>
+  <div class="ed-item ed-br"><span>04 · 12 · CELEBRATION</span></div>
+</div>
 
 <div id="stage">
+  <div id="dolly">
+  <div id="floorShadow"></div>
   <div id="floater">
+    <div id="auraRing"></div>
+    <div id="pulseRing"></div>
     <div id="tilt" role="button" tabindex="0" aria-label="เปิดการ์ดวันเกิด">
       <div id="card">
         <div class="face back">
@@ -1073,6 +1157,7 @@
 <path id="f-04_12" d="M397.639 350.48C395.047 350.48 393.063 349.744 391.687 348.272C390.311 346.8 389.623 344.72 389.623 342.032V324.368C389.623 321.68 390.311 319.6 391.687 318.128C393.063 316.656 395.047 315.92 397.639 315.92C400.231 315.92 402.215 316.656 403.591 318.128C404.967 319.6 405.655 321.68 405.655 324.368V342.032C405.655 344.72 404.967 346.8 403.591 348.272C402.215 349.744 400.231 350.48 397.639 350.48ZM397.639 345.68C399.463 345.68 400.375 344.576 400.375 342.368V324.032C400.375 321.824 399.463 320.72 397.639 320.72C395.815 320.72 394.903 321.824 394.903 324.032V342.368C394.903 344.576 395.815 345.68 397.639 345.68ZM418.058 343.904H407.978V339.104L417.578 316.4H423.338V339.104H425.834V343.904H423.338V350H418.058V343.904ZM418.058 339.104V326H417.962L412.778 339.104H418.058ZM428.445 344.912H433.533V350H428.445V344.912ZM444.883 324.368H439.363V320.624C440.867 320.624 442.067 320.496 442.963 320.24C443.891 319.984 444.627 319.568 445.171 318.992C445.715 318.384 446.195 317.52 446.611 316.4H450.163V350H444.883V324.368ZM456.614 346.352C456.614 343.952 456.998 341.904 457.766 340.208C458.534 338.48 459.91 336.576 461.894 334.496C463.846 332.416 465.19 330.64 465.926 329.168C466.694 327.696 467.078 326.16 467.078 324.56C467.078 323.12 466.838 322.128 466.358 321.584C465.91 321.008 465.238 320.72 464.342 320.72C462.518 320.72 461.606 321.824 461.606 324.032V327.632H456.614V324.368C456.614 321.648 457.286 319.568 458.63 318.128C459.974 316.656 461.926 315.92 464.486 315.92C467.046 315.92 468.998 316.656 470.342 318.128C471.686 319.568 472.358 321.648 472.358 324.368C472.358 326.416 471.862 328.416 470.87 330.368C469.91 332.32 468.23 334.56 465.83 337.088C464.262 338.752 463.206 340.112 462.662 341.168C462.118 342.192 461.846 343.296 461.846 344.48V345.2H471.878V350H456.614V346.352Z" fill="white"/>
 <path id="f-XEVIE" d="M339.914 256.176L324.426 212.4H339.274L348.746 241.328H349.002L358.73 212.4H372.042L356.554 256.176L372.81 302H357.962L347.722 270.768H347.466L336.97 302H323.658L339.914 256.176ZM379.498 212.4H417.898V225.2H393.578V248.88H412.906V261.68H393.578V289.2H417.898V302H379.498V212.4ZM422.286 212.4H436.494L445.71 281.904H445.966L455.182 212.4H468.11L454.542 302H435.854L422.286 212.4ZM474.873 212.4H488.953V302H474.873V212.4ZM499.498 212.4H537.898V225.2H513.578V248.88H532.906V261.68H513.578V289.2H537.898V302H499.498V212.4Z" fill="white"/>
 </svg></div>
+          <div class="layer" id="lyGlass"><svg id="glassSvg" viewBox="0 0 900 1600" fill="none" xmlns="http://www.w3.org/2000/svg"></svg></div>
           <div class="layer" id="lyChar"><div class="layer" id="breath"><svg viewBox="0 0 900 1600" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g id="f-hair-back" filter="url(#hairwave)">
 <path id="f-hair" d="M309.346 806.646L586.431 815.768C586.431 815.768 567.77 796.303 554.305 778.936C550.341 773.82 546.826 768.887 544.374 764.686C527.685 736.109 540.551 730.134 544.503 709.955C555.463 654.007 576.572 647.914 586.431 615.088C602.23 562.487 589.743 453.987 475.232 452.881C342.313 451.597 339.863 566.245 340.335 589.547C340.808 612.85 341.247 633.027 354.919 678.941C361.952 702.557 372.237 710.867 342.158 766.51C330.9 787.339 309.346 806.646 309.346 806.646Z" fill-rule="evenodd" clip-rule="evenodd" fill="url(#f-paint1_linear_97_16047)" stroke-miterlimit="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#FF91AF"/>
 <path id="f-hair1" d="M276.533 839.484C276.533 839.484 213.494 893.742 199.97 906.985C186.446 920.228 187.21 947.121 187.21 947.121C187.21 947.121 252.288 901.12 276.533 890.566C300.778 880.012 276.533 839.484 276.533 839.484Z" fill-rule="evenodd" clip-rule="evenodd" fill="url(#f-paint2_linear_97_16047)" stroke-miterlimit="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#FF91AF"/>
@@ -2433,7 +2518,11 @@
       </div></div>
     </div>
   </div>
+  </div>
 </div>
+<canvas id="fgPetals"></canvas>
+<div id="v3Badge">V3</div>
+<div id="hintPill"><span id="hintDot"></span><span id="hintText">แตะเพื่อเปิดการ์ด</span></div>
 
 <script>
 (() => {
@@ -2442,8 +2531,11 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const floater = $('#floater'), tilt = $('#tilt'), card = $('#card');
+  const dolly = $('#dolly'), floater = $('#floater'), tilt = $('#tilt'), card = $('#card');
   const roseWrap = $('#roseWrap'), bigRose = $('#bigRose'), bgDark = $('#bgDark');
+  const floorShadow = $('#floorShadow'), auraRing = $('#auraRing'), pulseRing = $('#pulseRing');
+  const hintPill = $('#hintPill'), hintText = $('#hintText'), v3Badge = $('#v3Badge');
+  const editorial = $('#editorial'), edTitle = $('#edTitle'), glassSvg = $('#glassSvg');
   const rosePieces = [...byId('r-rose_still_Default').children];
   // rose still/Default keyframes from Figma (2 s timeline; [start, end] as fractions), in layer order
   const BLOOM_MS = 2000;
@@ -2565,13 +2657,85 @@
     tweens.push({ key, from: base[key], to, dur, t0: performance.now() });
   }
 
-  // ---------- petals ----------
+  // ---------- ambient light motes & petals ----------
+  const motesCanvas = $('#motes'), mctx = motesCanvas.getContext('2d');
+  const prismCanvas = $('#prismCanvas'), pctx = prismCanvas.getContext('2d');
   const canvas = $('#petals'), ctx = canvas.getContext('2d');
+  const fgCanvas = $('#fgPetals'), fgCtx = fgCanvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
+  const motes = Array.from({ length: 28 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 1 + Math.random() * 2.4,
+    vy: 0.008 + Math.random() * 0.018,
+    vx: (Math.random() - 0.5) * 0.008,
+    ph: Math.random() * Math.PI * 2,
+    a: 0.25 + Math.random() * 0.5
+  }));
+  let darkStage = false, prismGlow = 0;
+  const PRISM_SHARDS = [
+    { ang: -0.68, dist: 0.24, w: 0.34, h: 0.11, c: '255, 130, 192', ph: 0.2 },
+    { ang: 0.52,  dist: 0.28, w: 0.38, h: 0.12, c: '212, 166, 255', ph: 1.4 },
+    { ang: 2.38,  dist: 0.26, w: 0.32, h: 0.10, c: '255, 224, 170', ph: 2.5 },
+    { ang: -2.25, dist: 0.25, w: 0.36, h: 0.11, c: '160, 240, 228', ph: 3.7 },
+    { ang: 1.15,  dist: 0.32, w: 0.28, h: 0.09, c: '255, 168, 214', ph: 4.9 }
+  ];
+  function stepPrism(dt, now, rxVal, ryVal) {
+    if (reduced) return;
+    const target = darkStage ? 1 : 0.32;
+    prismGlow += (target - prismGlow) * Math.min(1, dt * 3);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, W, H);
+    const cx = W * 0.5 + ryVal * 9, cy = H * 0.5 - rxVal * 9;
+    const span = Math.min(W, H);
+    pctx.globalCompositeOperation = 'lighter';
+    for (const s of PRISM_SHARDS) {
+      const drift = Math.sin(now * 0.0007 + s.ph) * 0.08;
+      const a = s.ang + drift + ryVal * 0.025;
+      const sx = cx + Math.cos(a) * span * s.dist + ryVal * 14;
+      const sy = cy + Math.sin(a) * span * s.dist - rxVal * 14;
+      const rw = span * s.w, rh = span * s.h;
+      pctx.save();
+      pctx.translate(sx, sy);
+      pctx.rotate(a + 0.4);
+      const g = pctx.createRadialGradient(0, 0, 0, 0, 0, rw);
+      const alpha = (darkStage ? 0.16 : 0.08) * prismGlow;
+      g.addColorStop(0, `rgba(${s.c}, ${alpha})`);
+      g.addColorStop(0.55, `rgba(${s.c}, ${alpha * 0.35})`);
+      g.addColorStop(1, `rgba(${s.c}, 0)`);
+      pctx.fillStyle = g;
+      pctx.scale(1, rh / rw);
+      pctx.beginPath();
+      pctx.arc(0, 0, rw, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.restore();
+    }
+    pctx.globalCompositeOperation = 'source-over';
+  }
+  function stepMotes(dt, now) {
+    if (reduced) return;
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mctx.clearRect(0, 0, W, H);
+    for (const m of motes) {
+      m.y -= m.vy * dt;
+      m.x += (m.vx + Math.sin(now * 0.0008 + m.ph) * 0.004) * dt;
+      if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+      if (m.x < -0.05) m.x = 1.05; if (m.x > 1.05) m.x = -0.05;
+      const twinkle = 0.55 + 0.45 * Math.sin(now * 0.002 + m.ph);
+      mctx.beginPath();
+      mctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+      mctx.fillStyle = darkStage
+        ? `rgba(255, 205, 230, ${m.a * twinkle})`
+        : `rgba(218, 95, 155, ${m.a * 0.45 * twinkle})`;
+      mctx.fill();
+    }
+  }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
+    fgCanvas.width = W * dpr; fgCanvas.height = H * dpr;
+    motesCanvas.width = W * dpr; motesCanvas.height = H * dpr;
+    prismCanvas.width = W * dpr; prismCanvas.height = H * dpr;
   }
   resize(); addEventListener('resize', resize);
 
@@ -2589,59 +2753,135 @@
   });
   tmp.remove();
   const COLORS = ['#ff80a2', '#e5136e', '#ff4d8d', '#c40e63', '#ff9fbd'];
-  let petals = [];
+  let petals = [], fgPetals = [];
   let raining = false;
   const rand = (a, b) => a + Math.random() * (b - a);
+  const edgeX = () => (Math.random() < 0.5 ? rand(0.02, 0.24) : rand(0.76, 0.98)) * W;
 
-  function makePetal(x, y, vx, vy) {
+  function makePetal(x, y, vx, vy, fg = false) {
     const sh = shapes[(Math.random() * shapes.length) | 0];
-    const px = rand(14, 30) * (W < 600 ? .8 : 1);
+    const px = (fg ? rand(30, 54) : rand(14, 30)) * (W < 600 ? .8 : 1);
     return {
-      x, y, vx, vy, sh, scale: px / sh.size,
-      dvx: rand(-15, 15), dvy: rand(35, 75),          // drift speed they settle into
+      x, y, vx, vy, sh, scale: px / sh.size, fg,
+      dvx: rand(-15, 15), dvy: fg ? rand(55, 105) : rand(35, 75),
       rot: rand(0, Math.PI * 2), vr: rand(-1.6, 1.6),
-      flip: rand(1.5, 3.5), ph: rand(0, 6.28), sway: rand(12, 30),
-      color: COLORS[(Math.random() * COLORS.length) | 0], alpha: 1, fading: false, drag: rand(1.2, 2)
+      flip: rand(1.5, 3.5), ph: rand(0, 6.28), sway: fg ? rand(18, 38) : rand(12, 30),
+      color: COLORS[(Math.random() * COLORS.length) | 0], alpha: fg ? rand(0.36, 0.58) : 1, fading: false, drag: rand(1.2, 2)
     };
   }
   function burst(cx, cy, n) {
     raining = true;
     for (let i = 0; i < n; i++) {
       const a = rand(0, Math.PI * 2), s = rand(220, 720) * (W < 600 ? .7 : 1);
-      petals.push(makePetal(cx + rand(-20, 20), cy + rand(-20, 20), Math.cos(a) * s, Math.sin(a) * s - 120));
+      petals.push(makePetal(cx + rand(-20, 20), cy + rand(-20, 20), Math.cos(a) * s, Math.sin(a) * s - 120, false));
+    }
+    const fgCount = W < 600 ? 6 : 12;
+    for (let i = 0; i < fgCount; i++) {
+      fgPetals.push(makePetal(edgeX(), rand(-H * 0.2, H * 0.9), rand(-30, 30), rand(55, 110), true));
     }
   }
   function scatter(cx, cy) {
     raining = false;
-    for (const p of petals) {
-      let dx = p.x - cx, dy = p.y - cy; const l = Math.hypot(dx, dy) || 1;
-      const s = rand(500, 900);
-      p.vx = dx / l * s; p.vy = dy / l * s; p.dvx = p.vx; p.dvy = p.vy;
-      p.vr *= 3; p.fading = true;
+    for (const list of [petals, fgPetals]) {
+      for (const p of list) {
+        let dx = p.x - cx, dy = p.y - cy; const l = Math.hypot(dx, dy) || 1;
+        const s = rand(500, 900);
+        p.vx = dx / l * s; p.vy = dy / l * s; p.dvx = p.vx; p.dvy = p.vy;
+        p.vr *= 3; p.fading = true;
+      }
     }
   }
-  function stepPetals(dt, t) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    for (let i = petals.length - 1; i >= 0; i--) {
-      const p = petals[i];
+  // ---------- per-piece stained-glass facet reflections (front card) ----------
+  const FACET_COLORS = ['#ffffff', '#ffd6ec', '#e5c4ff', '#ffe8b5', '#b8f4eb'];
+  const glassFacets = [];
+  (() => {
+    const addFacet = (pts, nx, ny, tint, ph) => {
+      const el = document.createElementNS(ns, 'polygon');
+      el.setAttribute('points', pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+      el.setAttribute('fill', tint);
+      el.setAttribute('fill-opacity', '0');
+      el.setAttribute('stroke', tint);
+      el.setAttribute('stroke-width', '1.1');
+      el.setAttribute('stroke-opacity', '0');
+      glassSvg.appendChild(el);
+      const len = Math.hypot(nx, ny) || 1;
+      glassFacets.push({ el, nx: nx / len, ny: ny / len, ph });
+    };
+    const cx = 450, cy = 560;
+    // Rose-window radial shards (inner & outer rings behind Xevie)
+    for (const [r0, r1, count, offset] of [[115, 225, 12, 0], [232, 345, 16, 0.19]]) {
+      for (let i = 0; i < count; i++) {
+        const a0 = (i / count) * Math.PI * 2 + offset;
+        const a1 = ((i + 0.92) / count) * Math.PI * 2 + offset;
+        const am = (a0 + a1) * 0.5;
+        const pts = [
+          [cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0],
+          [cx + Math.cos(a0) * r1, cy + Math.sin(a0) * r1],
+          [cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1],
+          [cx + Math.cos(a1) * r0, cy + Math.sin(a1) * r0]
+        ];
+        addFacet(pts, Math.cos(am + (i % 2 ? 0.35 : -0.35)), Math.sin(am + (i % 2 ? -0.25 : 0.25)),
+          FACET_COLORS[(i + count) % FACET_COLORS.length], i * 0.72 + offset * 4);
+      }
+    }
+    // Gothic diamond & lancet shards framing upper arch & lower panels
+    const cols = [175, 285, 450, 615, 725];
+    const rows = [110, 260, 940, 1140, 1340, 1490];
+    let idx = 0;
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < cols.length; c++) {
+        if (r >= 2 && c === 2) continue;
+        const x = cols[c] + ((r % 2) ? 18 : -18), y = rows[r];
+        const dx = 46 + (idx % 3) * 12, dy = 72 + (idx % 2) * 18;
+        const pts = [[x, y - dy], [x + dx, y], [x, y + dy], [x - dx, y]];
+        const nx = Math.cos(idx * 1.15), ny = Math.sin(idx * 1.75);
+        addFacet(pts, nx, ny, FACET_COLORS[idx % FACET_COLORS.length], idx * 0.9);
+        idx++;
+      }
+    }
+  })();
+  function stepGlassFacets(now, rxVal, ryVal) {
+    if (state !== 'front') return;
+    const lx = Math.sin(ryVal * 0.18 + mx * 0.85 + Math.sin(now * 0.00055) * 0.35);
+    const ly = Math.sin(-rxVal * 0.18 + my * 0.75 + Math.cos(now * 0.00045) * 0.3);
+    for (let i = 0; i < glassFacets.length; i++) {
+      const f = glassFacets[i];
+      const dot = lx * f.nx + ly * f.ny;
+      const shimmer = 0.5 + 0.5 * Math.sin(now * 0.0014 + f.ph + ryVal * 0.22);
+      const spec = Math.pow(Math.max(0, dot * 0.78 + 0.32), 3.1) * (0.55 + 0.45 * shimmer);
+      const fo = Math.min(0.42, spec * 0.46);
+      const so = Math.min(0.55, spec * 0.62);
+      f.el.setAttribute('fill-opacity', fo.toFixed(3));
+      f.el.setAttribute('stroke-opacity', so.toFixed(3));
+    }
+  }
+
+  function drawPetalLayer(list, c, dt, t, fg) {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const p = list[i];
       const k = Math.min(1, p.drag * dt);
       p.vx += (p.dvx - p.vx) * k; p.vy += (p.dvy - p.vy) * k;
       p.x += (p.vx + Math.sin(t * .0012 * p.flip + p.ph) * p.sway) * dt;
       p.y += p.vy * dt; p.rot += p.vr * dt;
       if (p.fading) p.alpha -= dt / 1.1;
-      if (p.alpha <= 0) { petals.splice(i, 1); continue; }
-      if (p.y > H + 40 || p.x < -60 || p.x > W + 60) {
-        if (raining && !p.fading) { p.y = -30; p.x = rand(0, W); p.vx = p.dvx; p.vy = p.dvy; }
-        else if (p.y > H + 40 || p.fading) { petals.splice(i, 1); continue; }
+      if (p.alpha <= 0) { list.splice(i, 1); continue; }
+      if (p.y > H + 60 || p.x < -80 || p.x > W + 80) {
+        if (raining && !p.fading) { p.y = -35; p.x = fg ? edgeX() : rand(0, W); p.vx = p.dvx; p.vy = p.dvy; }
+        else if (p.y > H + 60 || p.fading) { list.splice(i, 1); continue; }
       }
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.alpha);
-      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-      ctx.scale(p.scale * Math.cos(t * .002 * p.flip + p.ph), p.scale);
-      ctx.fillStyle = p.color; ctx.fill(p.sh.path);
-      ctx.restore();
+      c.save();
+      c.globalAlpha = Math.max(0, p.alpha);
+      c.translate(p.x, p.y); c.rotate(p.rot);
+      c.scale(p.scale * Math.cos(t * .002 * p.flip + p.ph), p.scale);
+      c.fillStyle = p.color; c.fill(p.sh.path);
+      c.restore();
     }
+  }
+  function stepPetals(dt, t) {
+    drawPetalLayer(petals, ctx, dt, t, false);
+    drawPetalLayer(fgPetals, fgCtx, dt, t, true);
   }
   const cardCenter = () => { const r = floater.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
@@ -2698,31 +2938,56 @@
       foilSoft.style.setProperty('--gy', '35%');
     }
 
+    stepMotes(dt, now);
+    stepPrism(dt, now, rx, ry);
+    stepGlassFacets(now, rx, ry);
     stepPetals(dt, now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // ---------- sequence ----------
+  function setHint(text, show, dark) {
+    if (text) hintText.textContent = text;
+    hintPill.classList.toggle('show', !!show);
+    hintPill.classList.toggle('dark', !!dark);
+  }
   function idle() {
-    clear(floater);
+    clear(floater); clear(auraRing); clear(floorShadow);
     floater.style.opacity = 1;
-    floater.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-14px) scale(1.02)' }],
-      { duration: 1500, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    floorShadow.style.opacity = 1;
+    floater.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-12px) scale(1.045)' }],
+      { duration: 1400, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    auraRing.animate([
+      { transform: 'scale(0.98)', opacity: 0.35 },
+      { transform: 'scale(1.03)', opacity: 0.78 }
+    ], { duration: 1400, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    floorShadow.animate([
+      { transform: 'translate(-50%, -50%) scale(0.96)', opacity: 0.85 },
+      { transform: 'translate(-50%, -50%) scale(0.84)', opacity: 0.45 }
+    ], { duration: 1400, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    setHint('แตะเพื่อเปิดการ์ด', true, false);
     state = 'back'; busy = false;
   }
   function stopFloat() {
+    setHint('', false, false);
+    clear(auraRing);
+    A(auraRing, [{ opacity: 0.5 }, { opacity: 0 }], { duration: 250 });
     const t = getComputedStyle(floater).transform;
     return A(floater, [{ transform: t === 'none' ? 'none' : t }, { transform: 'translateY(0) scale(1)' }], { duration: 300 });
   }
 
   async function intro() {
+    await wait(380);
+    dolly.style.transform = 'scale(1)';
     floater.style.opacity = 1;
     await A(floater, [
       { transform: 'translateY(115vh)' },
       { transform: 'translateY(-16px)', offset: .78 },
       { transform: 'translateY(0)' }
     ], { duration: 1300, easing: 'cubic-bezier(.22,.8,.3,1)' });
+    floorShadow.style.opacity = 1;
+    editorial.classList.add('show');
     border.forEach((p, i) => A(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
       { duration: 1400, delay: i * 250, easing: 'ease-in-out' }));
     await wait(1000);
@@ -2732,35 +2997,48 @@
   async function reveal() {
     busy = true;
     stopFloat();
+    darkStage = true;
+    v3Badge.classList.add('dark');
+    editorial.classList.add('dark');
+    edTitle.textContent = 'HAPPY BIRTHDAY XEVIE';
+    dolly.style.transform = 'scale(1.05)';
+    A(floorShadow, [{ opacity: 0.7 }, { opacity: 0 }], { duration: 400 });
+    A(pulseRing, [
+      { transform: 'scale(0.96)', opacity: 0.9 },
+      { transform: 'scale(1.38)', opacity: 0 }
+    ], { duration: 950, easing: 'cubic-bezier(.16,.84,.44,1)' });
     A(bgDark, [{ clipPath: 'circle(0% at 50% 115%)' }, { clipPath: 'circle(150% at 50% 115%)' }],
       { duration: 1600, easing: 'cubic-bezier(.6,0,.3,1)' });
     const roseDone = playRose();
     await wait(ROSE_MS * .6);
-    burst(...cardCenter(), W < 600 ? 40 : 70);
+    burst(...cardCenter(), W < 600 ? 45 : 75);
     backPetals.forEach((g, i) => A(g, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
       { duration: 850, delay: i * 90, easing: 'cubic-bezier(.2,1,.3,1)' }));
     sparks.forEach((g, i) => A(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 200 + i * 150 }));
     await roseDone;
     await wait(500);
 
-    // flip to the front
-    tw('rot', -6, 1150);
+    // flip to the front (keep dolly steady during flip for 60fps smoothness)
+    tw('rot', -4.5, 1150);
     tw('shift', fine ? 0 : .06, 1150);
-    A(floater, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: .5 }, { transform: 'scale(1)' }],
+    A(floater, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: .5 }, { transform: 'scale(1)' }],
       { duration: 1150, easing: 'ease-in-out' });
     await A(card, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }],
       { duration: 1150, easing: 'cubic-bezier(.65,0,.35,1)' });
+    dolly.style.transform = 'scale(1.02)';
 
     sweepT0 = performance.now();
     const bloom = bloomRose();
     await wait(1000);
     await A(xevie, [{ opacity: 0 }, { opacity: 1 }], { duration: 1000, easing: 'ease-out' });
     await bloom;
+    setHint('แตะเพื่อพลิกกลับ', true, true);
     state = 'front'; busy = false;
   }
 
   async function reset() {
     busy = true;
+    setHint('', false, true);
     scatter(...cardCenter());
     A(xevie, [{ opacity: 1 }, { opacity: 0 }], { duration: 600 });
     await unbloomRose();
@@ -2768,10 +3046,15 @@
     // the back is facing away now, so its rose and petals can be cleared without being seen
     [backRose, ...roseEls(), ...backPetals, ...sparks, ...rosePieces, ...roseTargets.flat()].forEach(clear);
     tw('rot', 0, 1000); tw('shift', 0, 1000);
+    darkStage = false;
+    v3Badge.classList.remove('dark');
+    editorial.classList.remove('dark');
+    edTitle.textContent = 'A GIFT FOR XEVIE';
     A(bgDark, [{ clipPath: 'circle(150% at 50% 115%)' }, { clipPath: 'circle(0% at 50% 115%)' }],
       { duration: 1300, delay: 200, easing: 'cubic-bezier(.6,0,.3,1)' });
     await A(card, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }],
       { duration: 1000, easing: 'cubic-bezier(.65,0,.35,1)' });
+    dolly.style.transform = 'scale(1)';
     clear(card);
     await wait(500);
     idle();
