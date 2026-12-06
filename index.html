@@ -28,7 +28,7 @@
   #motes, #prismCanvas, #petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #prismCanvas { mix-blend-mode: screen; opacity: .82; }
   #fgPetals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12;
-    filter: blur(2.5px); will-change: transform; }
+    will-change: transform; }
 
   /* editorial poster framing */
   #editorial { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0;
@@ -65,6 +65,7 @@
   #tilt:hover { filter: brightness(1.03); }
   #card { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
   .face { position: absolute; inset: 0; border-radius: 3.56% / 2%; will-change: transform;
+    contain: layout style paint; transform-style: preserve-3d;
     backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     box-shadow: inset 0 0 0 1.5px rgba(255, 224, 238, .38), inset 0 1px 0 rgba(255, 255, 255, .45); }
@@ -152,6 +153,9 @@
   #lyGlass { mix-blend-mode: screen; pointer-events: none; opacity: .95; }
   #glassSvg { overflow: hidden; }
   #lyChar { opacity: 0; will-change: transform, opacity; }
+  .front.paused #lyChar { visibility: hidden; }
+  .front.paused #breath, .front.paused #f-ahoge, .front.paused #f-hair-side { animation-play-state: paused; }
+  .front.paused .holo, .front.paused .foil { opacity: 0 !important; }
   #breath { transform-origin: 50% 100%; animation: breath 3.6s ease-in-out infinite; will-change: transform; }
   @keyframes breath { 0%,100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-0.35%) scale(1.006, 1.022); } }
   #f-ahoge { transform-box: fill-box; transform-origin: 50% 100%; animation: ahoge 2.4s ease-in-out infinite; }
@@ -574,7 +578,7 @@
 </svg>
           <div class="grain"></div>
         </div>
-        <div class="face front">
+        <div class="face front paused">
           <svg class="defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><filter id="hairwave" filterUnits="userSpaceOnUse" x="60" y="380" width="780" height="740" color-interpolation-filters="sRGB">
   <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="7" result="noise"/>
   <feColorMatrix in="noise" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="noiseOpaque"/>
@@ -2531,7 +2535,7 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const dolly = $('#dolly'), floater = $('#floater'), tilt = $('#tilt'), card = $('#card');
+  const dolly = $('#dolly'), floater = $('#floater'), tilt = $('#tilt'), card = $('#card'), frontFace = $('.front');
   const roseWrap = $('#roseWrap'), bigRose = $('#bigRose'), bgDark = $('#bgDark');
   const floorShadow = $('#floorShadow'), auraRing = $('#auraRing'), pulseRing = $('#pulseRing');
   const hintPill = $('#hintPill'), hintText = $('#hintText'), v3Badge = $('#v3Badge');
@@ -2663,6 +2667,7 @@
   const canvas = $('#petals'), ctx = canvas.getContext('2d');
   const fgCanvas = $('#fgPetals'), fgCtx = fgCanvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
+  const lowDpr = 0.5;
   const motes = Array.from({ length: 28 }, () => ({
     x: Math.random(), y: Math.random(),
     r: 1 + Math.random() * 2.4,
@@ -2671,7 +2676,7 @@
     ph: Math.random() * Math.PI * 2,
     a: 0.25 + Math.random() * 0.5
   }));
-  let darkStage = false, prismGlow = 0;
+  let darkStage = false, prismGlow = 0, flipping = false;
   const PRISM_SHARDS = [
     { ang: -0.68, dist: 0.24, w: 0.34, h: 0.11, c: '255, 130, 192', ph: 0.2 },
     { ang: 0.52,  dist: 0.28, w: 0.38, h: 0.12, c: '212, 166, 255', ph: 1.4 },
@@ -2680,10 +2685,10 @@
     { ang: 1.15,  dist: 0.32, w: 0.28, h: 0.09, c: '255, 168, 214', ph: 4.9 }
   ];
   function stepPrism(dt, now, rxVal, ryVal) {
-    if (reduced) return;
+    if (reduced || flipping) return;
     const target = darkStage ? 1 : 0.32;
     prismGlow += (target - prismGlow) * Math.min(1, dt * 3);
-    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.setTransform(lowDpr, 0, 0, lowDpr, 0, 0);
     pctx.clearRect(0, 0, W, H);
     const cx = W * 0.5 + ryVal * 9, cy = H * 0.5 - rxVal * 9;
     const span = Math.min(W, H);
@@ -2712,7 +2717,7 @@
     pctx.globalCompositeOperation = 'source-over';
   }
   function stepMotes(dt, now) {
-    if (reduced) return;
+    if (reduced || flipping) return;
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mctx.clearRect(0, 0, W, H);
     for (const m of motes) {
@@ -2733,9 +2738,9 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
-    fgCanvas.width = W * dpr; fgCanvas.height = H * dpr;
+    fgCanvas.width = Math.max(1, W * lowDpr); fgCanvas.height = Math.max(1, H * lowDpr);
     motesCanvas.width = W * dpr; motesCanvas.height = H * dpr;
-    prismCanvas.width = W * dpr; prismCanvas.height = H * dpr;
+    prismCanvas.width = Math.max(1, W * lowDpr); prismCanvas.height = Math.max(1, H * lowDpr);
   }
   resize(); addEventListener('resize', resize);
 
@@ -2857,7 +2862,8 @@
   }
 
   function drawPetalLayer(list, c, dt, t, fg) {
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scaleDpr = fg ? lowDpr : dpr;
+    c.setTransform(scaleDpr, 0, 0, scaleDpr, 0, 0);
     c.clearRect(0, 0, W, H);
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i];
@@ -2921,21 +2927,21 @@
     xevie.style.transform = `translate(${ry * 1.4}px, ${-rx * 1.4}px)`;
     roseWrap.style.transform = `translateZ(50px) translate(${ry * 2.4}px, ${-rx * 2.4}px)`;
 
-    // holographic foil shifts with the card's angle
-    holo.style.backgroundPosition = `${50 + ry * 6}% ${50 - rx * 6}%, 0 0, 0 0, 0 0`;
-    // foil light: follows the mouse on desktop, sweeps by itself on phones
-    // desktop: a round glow sits under the mouse; phones (and the reveal moment): a soft sweep
-    const followMouse = fine && state === 'front' && now - sweepT0 > 1600;
-    const period = 4500, ph = ((now - sweepT0) % period) / period;
-    const fx = ph < .45 ? 130 - 160 * ease(ph / .45) : -30;
-    foil.style.backgroundPosition = `${fx}% 50%`;
-    foil.style.opacity = followMouse ? 0 : 1;
-    if (followMouse) {
-      foilSoft.style.setProperty('--gx', (50 + mx * 55) + '%');
-      foilSoft.style.setProperty('--gy', (45 + my * 45) + '%');
-    } else {
-      foilSoft.style.setProperty('--gx', (100 - fx * .8) + '%');
-      foilSoft.style.setProperty('--gy', '35%');
+    if (!flipping) {
+      // holographic foil shifts with the card's angle
+      holo.style.backgroundPosition = `${50 + ry * 6}% ${50 - rx * 6}%, 0 0, 0 0, 0 0`;
+      const followMouse = fine && state === 'front' && now - sweepT0 > 1600;
+      const period = 4500, ph = ((now - sweepT0) % period) / period;
+      const fx = ph < .45 ? 130 - 160 * ease(ph / .45) : -30;
+      foil.style.backgroundPosition = `${fx}% 50%`;
+      foil.style.opacity = followMouse ? 0 : 1;
+      if (followMouse) {
+        foilSoft.style.setProperty('--gx', (50 + mx * 55) + '%');
+        foilSoft.style.setProperty('--gy', (45 + my * 45) + '%');
+      } else {
+        foilSoft.style.setProperty('--gx', (100 - fx * .8) + '%');
+        foilSoft.style.setProperty('--gy', '35%');
+      }
     }
 
     stepMotes(dt, now);
@@ -3018,13 +3024,17 @@
     await roseDone;
     await wait(500);
 
-    // flip to the front (keep dolly steady during flip for 60fps smoothness)
+    // flip to the front (single compositor transform, paused heavy front filters until landed)
+    flipping = true;
     tw('rot', -4.5, 1150);
     tw('shift', fine ? 0 : .06, 1150);
-    A(floater, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: .5 }, { transform: 'scale(1)' }],
-      { duration: 1150, easing: 'ease-in-out' });
-    await A(card, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }],
-      { duration: 1150, easing: 'cubic-bezier(.65,0,.35,1)' });
+    await A(card, [
+      { transform: 'rotateY(0deg) scale(1)' },
+      { transform: 'rotateY(90deg) scale(1.06)', offset: .5 },
+      { transform: 'rotateY(180deg) scale(1)' }
+    ], { duration: 1150, easing: 'cubic-bezier(.65,0,.35,1)' });
+    flipping = false;
+    frontFace.classList.remove('paused');
     dolly.style.transform = 'scale(1.02)';
 
     sweepT0 = performance.now();
@@ -3050,10 +3060,16 @@
     v3Badge.classList.remove('dark');
     editorial.classList.remove('dark');
     edTitle.textContent = 'A GIFT FOR XEVIE';
+    frontFace.classList.add('paused');
+    flipping = true;
     A(bgDark, [{ clipPath: 'circle(150% at 50% 115%)' }, { clipPath: 'circle(0% at 50% 115%)' }],
       { duration: 1300, delay: 200, easing: 'cubic-bezier(.6,0,.3,1)' });
-    await A(card, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }],
-      { duration: 1000, easing: 'cubic-bezier(.65,0,.35,1)' });
+    await A(card, [
+      { transform: 'rotateY(180deg) scale(1)' },
+      { transform: 'rotateY(270deg) scale(1.05)', offset: .5 },
+      { transform: 'rotateY(360deg) scale(1)' }
+    ], { duration: 1000, easing: 'cubic-bezier(.65,0,.35,1)' });
+    flipping = false;
     dolly.style.transform = 'scale(1)';
     clear(card);
     await wait(500);
