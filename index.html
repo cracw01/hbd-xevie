@@ -166,6 +166,18 @@
   @media (prefers-reduced-motion: reduce) {
     #breath, #f-ahoge, #f-hair-side, #bigRose > svg, #hintDot { animation: none; }
   }
+
+  /* ---- performance fixes (keep the look, drop the expensive parts) ---- */
+  #tilt, #tilt:hover { filter: none !important; transition: none !important; }       /* a filter here flattens the 3D card and re-paints it every frame */
+  #floater, #tilt, #card, .face, #dolly { will-change: auto !important; }             /* too many big GPU layers */
+  .face { contain: none !important; }
+  #bigRose > svg { filter: none !important; }                                       /* drop-shadow recalculated every frame while the rose moves */
+  #bigRose { filter: drop-shadow(0 16px 26px rgba(45, 0, 22, .45)); }               /* … moved to a parent that does not animate inside */
+  #prismCanvas { mix-blend-mode: normal !important; opacity: .7 !important; }       /* full-screen blend over the 3D scene */
+  #lyGlass { mix-blend-mode: normal !important; }
+  #hintPill, #v3Badge { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  #hintPill.dark, #v3Badge.dark { background: rgba(45, 8, 28, .78) !important; }
+  #hintPill, #v3Badge { background-color: rgba(255, 255, 255, .88); }
 </style>
 </head>
 <body>
@@ -2845,8 +2857,10 @@
       }
     }
   })();
+  let lastFacet = 0;
   function stepGlassFacets(now, rxVal, ryVal) {
-    if (state !== 'front') return;
+    if (state !== 'front' || flipping || now - lastFacet < 50) return;
+    lastFacet = now;
     const lx = Math.sin(ryVal * 0.18 + mx * 0.85 + Math.sin(now * 0.00055) * 0.35);
     const ly = Math.sin(-rxVal * 0.18 + my * 0.75 + Math.cos(now * 0.00045) * 0.3);
     for (let i = 0; i < glassFacets.length; i++) {
